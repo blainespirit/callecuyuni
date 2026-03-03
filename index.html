@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Informe de Avalúo Inmobiliario - LEDEZMA ASESORES</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;500;700&display=swap" rel="stylesheet">
+    
+    <!-- React and Babel -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body {
+            font-family: 'Roboto', sans-serif;
+        }
+        .markdown-body {
+            font-size: 14px;
+            line-height: 1.6;
+        }
+        @media print {
+            .no-print {
+                display: none;
+            }
+            body {
+                background-color: white;
+            }
+            section {
+                box-shadow: none !important;
+                border: 1px solid #e2e8f0 !important;
+                break-inside: avoid;
+            }
+        }
+    </style>
+</head>
+<body class="bg-slate-50">
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect, useMemo } = React;
+
+        // --- CONSTANTS & DATA ---
+        const COMPARABLE_PROPERTIES = [
+            { 
+                id: 1, 
+                terrenoM2: 299, 
+                construccionM2: 226.40, 
+                habitaciones: 4, 
+                banos: 4, 
+                estacionamiento: 2, 
+                cercadoElectrico: true, 
+                mobiliario: true, 
+                moderna: true, 
+                piscina: true, 
+                precioVenta: 60000,
+                enlace: "https://www.instagram.com/reel/DTxp-6XgAZO/?igsh=MTY2eGRjMDNmYmFkZQ==",
+                fecha: "Concretado en Enero 2.026"
+            },
+            { 
+                id: 2, 
+                terrenoM2: 1036, 
+                construccionM2: 490.25, 
+                habitaciones: 4, 
+                banos: 4, 
+                estacionamiento: 6, 
+                cercadoElectrico: false, 
+                mobiliario: true, 
+                moderna: false, 
+                piscina: false, 
+                precioVenta: 40000,
+                enlace: "https://www.instagram.com/p/DGOVwsGRwSs/?igsh=NjhzNjFnNmZldmU4",
+                fecha: "Concretado en Abril 2.025"
+            },
+            { 
+                id: 3, 
+                terrenoM2: 1296, 
+                construccionM2: 265.48, 
+                habitaciones: 3, 
+                banos: 3, 
+                estacionamiento: 13, 
+                cercadoElectrico: true, 
+                mobiliario: false, 
+                moderna: false, 
+                piscina: false, 
+                precioVenta: 50000,
+                enlace: "https://www.instagram.com/reel/DL2ihovR6Xn/?igsh=cmg1anJmZm5rZjdo",
+                fecha: "Concretado en Agosto 2.025"
+            },
+            { 
+                id: 4, 
+                terrenoM2: 588.36, 
+                construccionM2: 423, 
+                habitaciones: 6, 
+                banos: 5, 
+                estacionamiento: 4, 
+                cercadoElectrico: false, 
+                mobiliario: false, 
+                moderna: false, 
+                piscina: false, 
+                precioVenta: 45000,
+                enlace: "https://www.instagram.com/reel/CtgtS8QseBY/?igsh=MXNmdGVPZXVoaWVmYg==",
+                fecha: "Concretado en Enero 2.025"
+            },
+            { 
+                id: 5, 
+                terrenoM2: 750, 
+                construccionM2: 320, 
+                habitaciones: 5, 
+                banos: 4, 
+                estacionamiento: 3, 
+                cercadoElectrico: false, 
+                mobiliario: true, 
+                moderna: false, 
+                piscina: false, 
+                precioVenta: 60000,
+                enlace: "https://drive.google.com/drive/folders/1rIH96Tn5yzFj-L0HotIWxiDgfb_d7-kK?usp=sharing",
+                fecha: "En venta desde Octubre 2.025"
+            },
+        ];
+
+        const SUBJECT_PROPERTY = {
+            id: 1,
+            terrenoM2: 472.60,
+            construccionM2: 200,
+            habitaciones: 3,
+            banos: 2,
+            estacionamiento: 4,
+            cercadoElectrico: true,
+            mobiliario: false,
+            moderna: false,
+            piscina: false,
+        };
+
+        const formatCurrency = (value, symbol) => {
+            if (isNaN(value)) return `${symbol} --,--`;
+            const options = { minimumFractionDigits: 2, maximumFractionDigits: 2 };
+            const formattedValue = value.toLocaleString('de-DE', options);
+            return `${symbol} ${formattedValue}`;
+        };
+
+        // --- STATISTICAL HELPERS ---
+        const stats = {
+            mean: (arr) => arr.reduce((a, b) => a + b, 0) / arr.length,
+            median: (arr) => {
+                const mid = Math.floor(arr.length / 2),
+                    nums = [...arr].sort((a, b) => a - b);
+                return arr.length % 2 !== 0 ? nums[mid] : (nums[mid - 1] + nums[mid]) / 2;
+            },
+            mode: (arr) => {
+                const mode = {};
+                let max = 0, count = 0;
+                arr.forEach(item => {
+                    mode[item] = (mode[item] || 0) + 1;
+                    if (mode[item] > count) {
+                        max = item;
+                        count = mode[item];
+                    }
+                });
+                return count > 1 ? max : 'N/A';
+            },
+            variance: (arr) => {
+                const mean = stats.mean(arr);
+                return arr.reduce((acc, val) => acc + Math.pow(val - mean, 2), 0) / (arr.length - 1);
+            },
+            stdDev: (arr) => Math.sqrt(stats.variance(arr)),
+            q1: (arr) => {
+                const sorted = [...arr].sort((a, b) => a - b);
+                const pos = (sorted.length - 1) * 0.25;
+                const base = Math.floor(pos);
+                const rest = pos - base;
+                if (sorted[base + 1] !== undefined) {
+                    return sorted[base] + rest * (sorted[base + 1] - sorted[base]);
+                } else {
+                    return sorted[base];
+                }
+            },
+            q3: (arr) => {
+                const sorted = [...arr].sort((a, b) => a - b);
+                const pos = (sorted.length - 1) * 0.75;
+                const base = Math.floor(pos);
+                const rest = pos - base;
+                if (sorted[base + 1] !== undefined) {
+                    return sorted[base] + rest * (sorted[base + 1] - sorted[base]);
+                } else {
+                    return sorted[base];
+                }
+            },
+            skewness: (arr) => {
+                const n = arr.length;
+                const mean = stats.mean(arr);
+                const stdDev = stats.stdDev(arr);
+                if (stdDev === 0) return 0;
+                const m3 = arr.reduce((acc, val) => acc + Math.pow(val - mean, 3), 0) / n;
+                return m3 / Math.pow(stdDev, 3);
+            },
+            kurtosis: (arr) => {
+                const n = arr.length;
+                const mean = stats.mean(arr);
+                const stdDev = stats.stdDev(arr);
+                if (stdDev === 0) return 0;
+                const m4 = arr.reduce((acc, val) => acc + Math.pow(val - mean, 4), 0) / n;
+                return (m4 / Math.pow(stdDev, 4)) - 3;
+            },
+            pearson: (arrX, arrY) => {
+                if (arrX.length !== arrY.length || arrX.length < 2) return NaN;
+                const n = arrX.length;
+                const meanX = stats.mean(arrX);
+                const meanY = stats.mean(arrY);
+                let numerator = 0, sumSqX = 0, sumSqY = 0;
+                for (let i = 0; i < n; i++) {
+                    const devX = arrX[i] - meanX;
+                    const devY = arrY[i] - meanY;
+                    numerator += devX * devY;
+                    sumSqX += devX * devX;
+                    sumSqY += devY * devY;
+                }
+                const denominator = Math.sqrt(sumSqX * sumSqY);
+                return denominator === 0 ? 0 : numerator / denominator;
+            }
+        };
+
+        const POOL_VALUE = 8000;
+        const MODERN_VALUE = 6000;
+        const FURNITURE_VALUE = 3000;
+        const FENCE_VALUE = 1500;
+        const MONTHLY_MARKET_ADJUSTMENT = 0.005;
+
+        const getMonthsElapsed = (dateStr) => {
+            const monthsMap = {
+                'Enero': 0, 'Febrero': 1, 'Marzo': 2, 'Abril': 3, 'Mayo': 4, 'Junio': 5,
+                'Julio': 6, 'Agosto': 7, 'Septiembre': 8, 'Octubre': 9, 'Noviembre': 10, 'Diciembre': 11
+            };
+            const parts = dateStr.split(' ');
+            let monthIndex = -1, year = -1;
+            for (let i = 0; i < parts.length; i++) {
+                const part = parts[i];
+                if (monthsMap[part] !== undefined) {
+                    monthIndex = monthsMap[part];
+                    if (parts[i + 1]) year = parseInt(parts[i + 1].replace('.', ''));
+                    break;
+                }
+            }
+            if (monthIndex === -1 || year === -1 || isNaN(year)) return 0;
+            const targetYear = 2026, targetMonth = 2;
+            return (targetYear - year) * 12 + (targetMonth - monthIndex);
+        };
+
+        const STAT_DESCRIPTIONS = {
+            mean: 'La media aritmética o promedio de los precios ajustados. Es el indicador central utilizado para estimar el valor de mercado.',
+            stdErr: 'El error típico de la media. Mide la precisión de la media como una estimación del verdadero valor de mercado; un valor más bajo indica mayor precisión.',
+            median: 'El valor que se encuentra en el centro del conjunto de datos ordenado. Es menos sensible a los valores atípicos (outliers) que la media.',
+            mode: 'El valor que aparece con más frecuencia en el conjunto de datos. Puede indicar un punto de precio común en el mercado.',
+            stdDev: 'La desviación estándar. Mide la dispersión o variabilidad de los precios ajustados. Un valor bajo significa que los precios de los comparables son muy consistentes y cercanos entre sí.',
+            variance: 'La varianza de la muestra. Es la desviación estándar al cuadrado. Proporciona una medida de la dispersión de los datos.',
+            kurtosis: 'La curtosis. Mide qué tan "puntiaguda" es la distribución de precios. Un valor positivo (leptocúrtica) indica colas más pesadas y una mayor probabilidad de valores extremos.',
+            skewness: 'El coeficiente de asimetría. Indica la simetría de la distribución de precios. Un valor cercano a cero sugiere una distribución simétrica.',
+            pearsonCorrelation: 'El coeficiente de correlación de Pearson. Mide la fuerza y dirección de la relación lineal entre el tamaño de la construcción y el precio ajustado. Un valor cercano a +1 indica una fuerte relación positiva.',
+            range: 'El rango. Es la diferencia entre el precio ajustado máximo y mínimo. Muestra la amplitud total de los valores en el mercado analizado.',
+            min: 'El valor mínimo. El precio ajustado más bajo en la muestra homogeneizada.',
+            max: 'El valor máximo. El precio ajustado más alto en la muestra homogeneizada.',
+            count: 'El número de muestras. La cantidad de propiedades comparables utilizadas en el cálculo final después de excluir los outliers.'
+        };
+
+        const performStatisticalValuation = (comparables, subjectProperty) => {
+            if (comparables.length < 3) return null;
+            const avgPricePerM2 = stats.mean(comparables.map(c => c.precioVenta / c.construccionM2));
+            const adjustedComparables = comparables.map(comp => {
+                let adjustedPrice = comp.precioVenta;
+                const details = [{ reason: 'Precio de Venta Original', amount: comp.precioVenta }];
+                const isCurrentlyForSale = comp.fecha.includes("En venta desde");
+                const months = isCurrentlyForSale ? 0 : getMonthsElapsed(comp.fecha);
+                if (months > 0) {
+                    const timeAdjustment = comp.precioVenta * (MONTHLY_MARKET_ADJUSTMENT * months);
+                    details.push({ reason: `Ajuste por Tiempo (${months} meses al 0.5% mensual)`, amount: timeAdjustment });
+                    adjustedPrice += timeAdjustment;
+                }
+                const sizeDiff = subjectProperty.construccionM2 - comp.construccionM2;
+                const sizeAdjustment = sizeDiff * avgPricePerM2;
+                if (sizeAdjustment !== 0) {
+                    details.push({ reason: `Ajuste por Tamaño (${sizeDiff.toFixed(2)} m²)`, amount: sizeAdjustment });
+                    adjustedPrice += sizeAdjustment;
+                }
+                const features = [
+                    { name: 'piscina', value: POOL_VALUE, label: 'Piscina' },
+                    { name: 'moderna', value: MODERN_VALUE, label: 'Diseño Moderno' },
+                    { name: 'mobiliario', value: FURNITURE_VALUE, label: 'Mobiliario' },
+                    { name: 'cercadoElectrico', value: FENCE_VALUE, label: 'Cercado Eléctrico' },
+                ];
+                features.forEach(feature => {
+                    const key = feature.name;
+                    let adjustment = 0;
+                    if (subjectProperty[key] && !comp[key]) {
+                        adjustment = feature.value;
+                        details.push({ reason: `Ajuste por ${feature.label} (Añadido)`, amount: adjustment });
+                    }
+                    if (!subjectProperty[key] && comp[key]) {
+                        adjustment = -feature.value;
+                        details.push({ reason: `Ajuste por ${feature.label} (Sustraído)`, amount: adjustment });
+                    }
+                    adjustedPrice += adjustment;
+                });
+                return { property: comp, adjustedPrice, details };
+            });
+            const adjustedPrices = adjustedComparables.map(c => c.adjustedPrice);
+            const q1 = stats.q1(adjustedPrices), q3 = stats.q3(adjustedPrices), iqr = q3 - q1;
+            const lowerBound = q1 - 1.5 * iqr, upperBound = q3 + 1.5 * iqr;
+            const outliers = adjustedComparables.filter(c => c.adjustedPrice < lowerBound || c.adjustedPrice > upperBound);
+            const homogenizedSample = adjustedComparables.filter(c => c.adjustedPrice >= lowerBound && c.adjustedPrice <= upperBound);
+            const homogenizedPrices = homogenizedSample.map(c => c.adjustedPrice);
+            const homogenizedSizes = homogenizedSample.map(c => c.property.construccionM2);
+            if (homogenizedPrices.length < 2) return null;
+            const count = homogenizedPrices.length, mean = stats.mean(homogenizedPrices), stdDev = stats.stdDev(homogenizedPrices);
+            const variance = stats.variance(homogenizedPrices), pearsonCorrelation = stats.pearson(homogenizedSizes, homogenizedPrices);
+            return {
+                stats: {
+                    count, mean, stdErr: stdDev / Math.sqrt(count), median: stats.median(homogenizedPrices),
+                    mode: stats.mode(homogenizedPrices), stdDev, variance, kurtosis: stats.kurtosis(homogenizedPrices),
+                    skewness: stats.skewness(homogenizedPrices), range: Math.max(...homogenizedPrices) - Math.min(...homogenizedPrices),
+                    min: Math.min(...homogenizedPrices), max: Math.max(...homogenizedPrices), pearsonCorrelation
+                },
+                outliers, adjustedComparables
+            };
+        };
+
+        // --- COMPONENTS ---
+
+        const Tooltip = ({ text, children }) => (
+            <div className="relative flex group">
+                {children}
+                <div className="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-64 p-3 bg-slate-800 text-white text-xs rounded-lg shadow-lg opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none z-10">
+                    {text}
+                    <svg className="absolute text-slate-800 h-2 w-full left-0 top-full" x="0px" y="0px" viewBox="0 0 255 255">
+                        <polygon className="fill-current" points="0,0 127.5,127.5 255,0"/>
+                    </svg>
+                </div>
+            </div>
+        );
+
+        const Section = ({ title, subtitle, children, titleClassName }) => (
+            <section className="bg-white p-6 shadow-xl rounded-xl">
+                <h2 className={`text-2xl font-semibold mb-2 text-sky-700 ${titleClassName || ''}`}>{title}</h2>
+                {subtitle && <p className="text-sm text-slate-500 mb-6 italic">{subtitle}</p>}
+                <div className="space-y-4">{children}</div>
+            </section>
+        );
+
+        const LabeledValue = ({ label, value, unit, valueClassName, isFormula, compact, noBorder }) => {
+            let containerClass = "mb-3";
+            if (compact) {
+                containerClass = "flex justify-between items-center text-sm py-2";
+                if (!noBorder) containerClass += " border-b border-slate-200";
+            }
+            const labelClass = compact ? "text-slate-600" : "block text-sm font-medium text-slate-600 mb-1";
+            const valueCombinedClass = `font-semibold ${valueClassName || 'text-slate-800'}`;
+            if (isFormula) {
+                return (
+                    <div className={`${containerClass} bg-sky-600 text-white p-3 rounded-md shadow`}>
+                        <span className={`${labelClass} text-sky-100`}>{label}:</span>
+                        <span className={`${valueCombinedClass} text-lg ml-2`}>{value} {unit}</span>
+                    </div>
+                );
+            }
+            return (
+                <div className={containerClass}>
+                    <span className={labelClass}>{label}:</span>
+                    <div className={`flex items-baseline ${compact ? "text-right" : ""}`}>
+                        <span className={valueCombinedClass}>{value}</span>
+                        {unit && <span className="text-xs text-slate-500 ml-1">{unit}</span>}
+                    </div>
+                </div>
+            );
+        };
+
+        const Header = ({ logoUrl, reportTitle, reportContextSubtitle, reportSubtitle, introductoryText }) => (
+            <header className="py-8 text-center mb-6">
+                <img src={logoUrl} alt="Logo" className="mx-auto mb-6" style={{ width: '183px', height: 'auto' }} />
+                <h1 className="text-3xl sm:text-4xl font-bold text-sky-700 mb-2">{reportTitle}</h1>
+                <p className="text-xl font-bold text-sky-600 mb-2">{reportContextSubtitle}</p>
+                <p className="text-md text-slate-600 mb-4">{reportSubtitle}</p>
+                <div className="max-w-3xl mx-auto text-slate-700 text-sm sm:text-base text-center space-y-2">
+                    <p className="italic">{introductoryText.salutation}</p>
+                    <p className="leading-relaxed">{introductoryText.mainParagraph}</p>
+                </div>
+            </header>
+        );
+
+        const Footer = () => (
+            <footer className="max-w-6xl mx-auto mt-12 py-8 text-center border-t border-slate-300">
+                <div className="text-xs text-slate-500 space-y-2">
+                    <p className="mt-4">
+                        &copy; {new Date().getFullYear()} LEDEZMA ASESORES INMOBILIARIOS & FINANCIEROS. Todos los derechos reservados. 
+                        Este informe es para fines informativos y de consulta. La estimación de valor se basa en los datos de mercado proporcionados y un análisis estadístico.
+                    </p>
+                </div>
+            </footer>
+        );
+
+        const CertificationChip = ({ text }) => (
+            <div className="inline-flex items-center bg-sky-100 text-sky-800 text-sm font-medium px-3 py-1 rounded-full shadow-sm">
+                <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4 mr-2 text-sky-600" viewBox="0 0 20 20" fill="currentColor">
+                    <path fillRule="evenodd" d="M6.267 3.455a3.066 3.066 0 001.745-.723 3.066 3.066 0 013.976 0 3.066 3.066 0 001.745.723 3.066 3.066 0 012.812 2.812c.051.643.304 1.254.723 1.745a3.066 3.066 0 010 3.976 3.066 3.066 0 00-.723 1.745 3.066 3.066 0 01-2.812 2.812 3.066 3.066 0 00-1.745.723 3.066 3.066 0 01-3.976 0 3.066 3.066 0 00-1.745-.723 3.066 3.066 0 01-2.812-2.812 3.066 3.066 0 00-.723-1.745 3.066 3.066 0 010-3.976 3.066 3.066 0 00.723-1.745 3.066 3.066 0 012.812-2.812zM10 15.5a5.5 5.5 0 100-11 5.5 5.5 0 000 11zM10 6.5a1 1 0 00-1 1v3.5a1 1 0 102 0v-3.5a1 1 0 00-1-1z" clipRule="evenodd" />
+                </svg>
+                {text}
+            </div>
+        );
+
+        const AuthorInfo = () => (
+            <div className="bg-slate-50 p-6 rounded-xl border-l-4 border-sky-500 shadow-lg">
+                <div className="mb-6">
+                    <h3 className="text-lg font-semibold text-slate-800 mb-3">Elaborado por:</h3>
+                    <div className="pl-2 space-y-1 text-slate-600">
+                        <p className="text-xl font-semibold text-sky-700">Steven Gómez</p>
+                        <p>V-18.666.207</p>
+                        <p>Gerente de Oficina</p>
+                        <p>Sede Principal Ciudad Bolívar</p>
+                        <p className="font-bold text-slate-700 tracking-wide pt-2">LEDEZMA ASESORES INMOBILIARIOS & FINANCIEROS C.A.</p>
+                    </div>
+                </div>
+                <div>
+                    <h3 className="text-lg font-semibold text-slate-800 mb-4">Certificaciones:</h3>
+                    <div className="pl-2 flex flex-col sm:flex-row sm:flex-wrap gap-3">
+                        <CertificationChip text="Sociedad Venezolana de Economistas Tasadores N° 2404" />
+                        <CertificationChip text="SUDEBAN N° P-5.854" />
+                    </div>
+                </div>
+            </div>
+        );
+
+        const LandValueSection = () => {
+            const landValue = 17342.67;
+            const landArea = 472.60;
+            return (
+                <Section title="Valor del Terreno">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-center">
+                        <div className="md:col-span-1 text-center bg-sky-50 p-6 rounded-xl border border-sky-200 shadow">
+                            <p className="text-sm font-medium text-sky-700 mb-1">VALOR ESTIMADO DEL TERRENO</p>
+                            <p className="text-4xl font-bold text-sky-600 tracking-tight">{formatCurrency(landValue, 'USD')}</p>
+                            <hr className="my-3 border-sky-200" />
+                            <LabeledValue label="Superficie de Parcela" value={landArea.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} unit="m²" compact noBorder />
+                        </div>
+                        <div className="md:col-span-2 text-sm text-slate-600 bg-slate-50 p-4 rounded-lg border-l-4 border-slate-300">
+                            <p className="mb-2">Valor obtenido por el Método Comparativo de Mercado, tomando como referencia una oferta de venta concretada de un inmueble con características similares.</p>
+                            <p className="font-semibold text-slate-700 italic">Referencia: Un terreno de forma rectangular, situado en el Paseo Heres de 795,50 m². vendido por 45,000 USD en Diciembre 2025.</p>
+                            <div className="mt-4">
+                                <a href="https://drive.google.com/drive/folders/1wLjlrVrSRVqYtHw5udXlA93SpqkuxLcP?usp=sharing" target="_blank" rel="noopener noreferrer" className="inline-flex items-center px-3 py-2 bg-white border border-slate-300 rounded-md text-sky-600 hover:bg-sky-50 hover:border-sky-300 transition-all shadow-sm font-medium">
+                                    <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="mr-2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                                    Ver terreno de referencia (Fotos y Videos)
+                                </a>
+                            </div>
+                        </div>
+                    </div>
+                </Section>
+            );
+        };
+
+        const DepreciationParameter = ({ label, value, unit, note }) => (
+            <div className="flex justify-between items-center text-sm py-2 border-b border-slate-200">
+                <div>
+                    <span className="text-slate-600">{label}</span>
+                    {note && <span className="text-xs text-slate-400 ml-1">{note}</span>}
+                </div>
+                <span className="font-semibold text-slate-800 text-right">
+                    {typeof value === 'number' ? value.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : value}
+                    {unit && <span className="text-xs text-slate-500 ml-1">{unit}</span>}
+                </span>
+            </div>
+        );
+
+        const ConstructionValueSection = () => {
+            const depreciationTableData = [
+                { estado: "1", condicion: "NUEVO. No ha sufrido ni necesita reparaciones.", clasificacion: "Optimo- 0", coeficiente: 0 },
+                { estado: "1.5", condicion: "Excelente mantenimiento, casa recien construida.", clasificacion: "Muy bueno - MB", coeficiente: 0.032 },
+                { estado: "2", condicion: "REGULAR. Requiere o ha recibido reparaciones sin importancia", clasificacion: "Bueno B", coeficiente: 2.52 },
+                { estado: "2.5", condicion: "Mantenimiento no muy bueno", clasificacion: "Intermedio I", coeficiente: 8.09 },
+                { estado: "3", condicion: "Requiere reparaciones simples", clasificacion: "Regular R", coeficiente: 18.10 },
+                { estado: "3.5", condicion: "Mantenimiento deficiente.", clasificacion: "Deficiente -D", coeficiente: 32.20 },
+                { estado: "4", condicion: "Requiere reparaciones importantes", clasificacion: "Malo M", coeficiente: 52.60 },
+                { estado: "5", condicion: "Requiere muchas reparaciones importantes", clasificacion: "Muy Malo -MM", coeficiente: 72.20 },
+                { estado: null, condicion: "Sin valor= Valor de Demolición", clasificacion: "Demolición -DM", coeficiente: 100 }
+            ];
+            return (
+                <Section title="Cálculo Valor de la Construcción" subtitle="CASA - ESTRUCTURA EN CONCRETO ARMADO">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+                        <div>
+                            <h3 className="text-lg font-semibold text-sky-700 mb-3">Parámetros de Depreciación</h3>
+                            <div className="bg-slate-50 p-4 rounded-lg border border-slate-200 space-y-1">
+                                <DepreciationParameter label="Área de Construcción" value={200} unit="m²" />
+                                <DepreciationParameter label="VR (Valor de Reposición)" value={"Bs. 524.975,00"} />
+                                <DepreciationParameter label="e (Estado)" value={3.50} />
+                                <DepreciationParameter label="C (Coeficiente)" value={"32,20%"} />
+                                <DepreciationParameter label="Ee (Edad Efectiva)" value={58} unit="años" />
+                                <DepreciationParameter label="Vu (Vida Útil)" value={60} unit="años" />
+                            </div>
+                            <p className="text-xs text-slate-500 mt-3 italic">*VR: Guías de PROMERCA (antes CINPRONET), acorde a la tipología del Inmueble en Estudio. 10.- UNIFAMILIAR CONSTRUCCION TRADICIONAL, REPORTE Julio 2019. Adaptada y Actualizada al 02/03/2026</p>
+                        </div>
+                        <div className="space-y-4">
+                            <h3 className="text-lg font-semibold text-sky-700">Método de Ross-Heidecke</h3>
+                            <div className="border border-sky-200 bg-sky-50 p-3 rounded-md text-sm text-sky-800">Este método es exclusivo para calcular la depreciación en la valoración de construcción, considera el estado de conservación calculando la depreciación mas acorde a la realidad.</div>
+                            <div className="bg-yellow-400 p-4 rounded-lg shadow">
+                                <p className="text-sm font-semibold text-gray-800 underline">VALOR ACTUAL REDONDEADO=</p>
+                                <p className="text-2xl font-bold text-gray-900">Bs. 13.667.300,00</p>
+                            </div>
+                            <div className="bg-yellow-400 p-4 rounded-lg shadow relative">
+                                <p className="text-sm font-semibold text-gray-800 underline">VALOR ACTUAL $=</p>
+                                <p className="text-2xl font-bold text-gray-900">$ 32.542,74</p>
+                                <div className="absolute bottom-0 left-0 right-0 h-1.5 bg-sky-600 rounded-b-lg"></div>
+                            </div>
+                        </div>
+                    </div>
+                    <div className="mt-8">
+                        <h3 className="text-lg font-semibold text-sky-700 mb-4">Tabla de Depreciación por Estado</h3>
+                        <div className="overflow-x-auto rounded-lg border border-slate-200">
+                            <table className="w-full text-sm text-left text-slate-600">
+                                <thead className="text-xs text-slate-700 uppercase bg-slate-100">
+                                    <tr>
+                                        <th scope="col" className="px-4 py-3 w-16 text-center">ESTADO</th>
+                                        <th scope="col" className="px-4 py-3">CONDICIÓN FÍSICA</th>
+                                        <th scope="col" className="px-4 py-3">CLASIFICACIÓN NORMAL</th>
+                                        <th scope="col" className="px-4 py-3 text-right">COEFICIENTE (%)</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {depreciationTableData.map((row, index) => {
+                                        const isHighlighted = row.estado === "3.5";
+                                        return (
+                                            <tr key={index} className={`border-b last:border-b-0 ${isHighlighted ? 'bg-sky-100' : 'bg-white'}`}>
+                                                <td className="px-4 py-2 text-center font-medium">{row.estado}</td>
+                                                <td className="px-4 py-2">{row.condicion}</td>
+                                                <td className="px-4 py-2">{row.clasificacion}</td>
+                                                <td className="px-4 py-2 text-right">{row.coeficiente.toLocaleString('de-DE', {minimumFractionDigits: row.coeficiente % 1 !== 0 ? 2 : 0, maximumFractionDigits: 3})}</td>
+                                            </tr>
+                                        );
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </Section>
+            );
+        };
+
+        const BarChart = ({ data, title, unit, valueFormatter }) => {
+            const maxValue = Math.max(...data.map(d => d.value));
+            return (
+                <div>
+                    <h4 className="text-lg font-semibold text-sky-700 mb-4 text-center">{title}</h4>
+                    <div className="flex justify-around items-end h-64 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        {data.map(item => (
+                            <div key={item.label} className="flex flex-col items-center h-full w-1/5">
+                                <div className="flex-grow flex items-end w-full px-2">
+                                    <div className="w-full rounded-t-md transition-all duration-500 relative" style={{ height: `${(item.value / maxValue) * 95}%`, backgroundColor: item.color }} title={valueFormatter(item.value)}>
+                                        <span className="text-[10px] sm:text-xs text-slate-800 font-bold absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap">{valueFormatter(item.value)}</span>
+                                    </div>
+                                </div>
+                                <div className="text-center text-[10px] sm:text-xs font-medium text-slate-600 mt-2">{item.label}</div>
+                            </div>
+                        ))}
+                    </div>
+                    <p className="text-center text-xs text-slate-500 mt-2">{unit}</p>
+                </div>
+            );
+        };
+
+        const GroupedBarChart = ({ data, title, unit }) => {
+            const maxValue = Math.max(...data.flatMap(d => [d.land, d.construction]));
+            return (
+                <div>
+                    <h4 className="text-lg font-semibold text-sky-700 mb-4 text-center">{title}</h4>
+                    <div className="flex justify-around items-end h-64 bg-slate-50 p-4 rounded-lg border border-slate-200">
+                        {data.map(item => (
+                            <div key={item.label} className="flex flex-col items-center h-full w-1/5">
+                                <div className="flex-grow flex items-end w-full px-1">
+                                    <div className="w-1/2 h-full flex items-end">
+                                        <div className="w-full bg-sky-300 rounded-t-md relative" style={{ height: `${(item.land / maxValue) * 95}%` }}>
+                                            <span className="text-[10px] text-slate-800 font-bold absolute -top-5 left-1/2 -translate-x-1/2">{item.land.toLocaleString('de-DE')}</span>
+                                        </div>
+                                    </div>
+                                    <div className="w-1/2 h-full flex items-end">
+                                        <div className="w-full bg-sky-600 rounded-t-md relative" style={{ height: `${(item.construction / maxValue) * 95}%` }}>
+                                            <span className="text-[10px] text-slate-800 font-bold absolute -top-5 left-1/2 -translate-x-1/2">{item.construction.toLocaleString('de-DE')}</span>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div className="text-center text-[10px] sm:text-xs font-medium text-slate-600 mt-2">{item.label}</div>
+                            </div>
+                        ))}
+                    </div>
+                    <div className="flex justify-center items-center gap-4 mt-3 text-xs">
+                        <div className="flex items-center gap-1"><div className="w-3 h-3 bg-sky-300 rounded-sm"></div><span>Terreno</span></div>
+                        <div className="flex items-center gap-1"><div className="w-3 h-3 bg-sky-600 rounded-sm"></div><span>Construcción</span></div>
+                    </div>
+                    <p className="text-center text-xs text-slate-500 mt-1">{unit}</p>
+                </div>
+            );
+        };
+
+        const ValuationCharts = ({ comparables, subjectProperty, subjectValuation }) => {
+            const pricePerSqMData = [
+                ...comparables.map(c => ({ label: `Comp ${c.id}`, value: c.precioVenta / c.construccionM2, color: '#7DD3FC' })),
+                { label: 'A Valorar', value: subjectValuation / subjectProperty.construccionM2, color: '#0284C7' }
+            ];
+            const areaData = [
+                ...comparables.map(c => ({ label: `Comp ${c.id}`, land: c.terrenoM2, construction: c.construccionM2 })),
+                { label: 'A Valorar', land: subjectProperty.terrenoM2, construction: subjectProperty.construccionM2 }
+            ];
+            return (
+                <Section title="Visualización de Datos de Mercado">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-12">
+                        <BarChart data={pricePerSqMData} title="Precio por Metro Cuadrado (Construcción)" unit="USD / m²" valueFormatter={(val) => formatCurrency(val, 'USD')} />
+                        <GroupedBarChart data={areaData} title="Área de Terreno vs. Construcción" unit="Metros Cuadrados (m²)" />
+                    </div>
+                </Section>
+            );
+        };
+
+        const ValuationReport = ({ comparables, subjectProperty, valuationResult, loading }) => {
+            const renderBoolean = (value) => (value ? <span className="text-green-600 font-bold">✓ Sí</span> : <span className="text-red-500 font-bold">✗ No</span>);
+            if (loading) return <Section title="Análisis Estadístico de Mercado"><div className="text-center py-8"><p className="text-lg text-slate-600">Procesando datos...</p><div className="mt-4 h-2 bg-slate-200 rounded-full overflow-hidden"><div className="h-full bg-sky-500 animate-pulse w-full"></div></div></div></Section>;
+            if (!valuationResult) return <Section title="Error de Cálculo"><p className="text-center text-red-500">No se pudo realizar el cálculo.</p></Section>;
+            const { stats, outliers, adjustedComparables } = valuationResult;
+            const formatStat = (val) => typeof val === 'number' ? val.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 }) : val;
+            const currencyStat = (val) => formatCurrency(val, 'USD');
+            const statsToDisplay = [
+                { key: 'mean', label: 'Media', value: currencyStat(stats.mean) },
+                { key: 'stdErr', label: 'Error Típico', value: currencyStat(stats.stdErr) },
+                { key: 'median', label: 'Mediana', value: currencyStat(stats.median) },
+                { key: 'mode', label: 'Moda', value: typeof stats.mode === 'number' ? currencyStat(stats.mode) : stats.mode },
+                { key: 'stdDev', label: 'Desviación Estándar', value: currencyStat(stats.stdDev) },
+                { key: 'variance', label: 'Varianza de la Muestra', value: formatStat(stats.variance) },
+                { key: 'kurtosis', label: 'Curtosis', value: formatStat(stats.kurtosis) },
+                { key: 'skewness', label: 'Coeficiente de Asimetría', value: formatStat(stats.skewness) },
+                { key: 'pearsonCorrelation', label: 'Correlación de Pearson (Tamaño/Valor)', value: formatStat(stats.pearsonCorrelation) },
+                { key: 'range', label: 'Rango', value: currencyStat(stats.range) },
+                { key: 'min', label: 'Mínimo', value: currencyStat(stats.min) },
+                { key: 'max', label: 'Máximo', value: currencyStat(stats.max) },
+                { key: 'count', label: 'Nº de Muestras (Homogenizadas)', value: stats.count },
+            ];
+            return (
+                <>
+                    <Section title="Análisis Comparativo de Mercado" subtitle="Propiedades utilizadas como referencia para la valuación y sus precios teóricos ajustados.">
+                        <div className="overflow-x-auto rounded-lg border border-slate-200">
+                            <table className="w-full text-[10px] text-left text-slate-500 min-w-[800px]">
+                                <thead className="text-[9px] text-slate-700 uppercase bg-slate-100">
+                                    <tr>
+                                        <th className="px-2 py-2">Referencia</th>
+                                        <th className="px-2 py-2 text-center">Enlace</th>
+                                        <th className="px-2 py-2 text-right">Terreno (m²)</th>
+                                        <th className="px-2 py-2 text-right">Constr. (m²)</th>
+                                        <th className="px-2 py-2 text-center">Hab.</th>
+                                        <th className="px-2 py-2 text-center">Baños</th>
+                                        <th className="px-2 py-2 text-center">Estac.</th>
+                                        <th className="px-2 py-2 text-center">C. Eléc.</th>
+                                        <th className="px-2 py-2 text-center">Mob.</th>
+                                        <th className="px-2 py-2 text-center">Piscina</th>
+                                        <th className="px-2 py-2 text-center">Moderna</th>
+                                        <th className="px-2 py-2 text-right">Precio Venta</th>
+                                        <th className="px-2 py-2 text-center">Fecha</th>
+                                        <th className="px-2 py-2 text-right">Precio Ajustado</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    {comparables.map(prop => {
+                                        const adjustedData = adjustedComparables.find(ac => ac.property.id === prop.id);
+                                        const adjustedPrice = adjustedData ? adjustedData.adjustedPrice : NaN;
+                                        const isOutlier = outliers.some(o => o.property.id === prop.id);
+                                        return (
+                                            <tr key={prop.id} className="bg-white border-b last:border-b-0 hover:bg-slate-50">
+                                                <td className="px-2 py-2 font-medium text-slate-900 whitespace-nowrap">Comparable {prop.id}</td>
+                                                <td className="px-2 py-2 text-center">
+                                                    <a href={prop.enlace} target="_blank" rel="noopener noreferrer" className="inline-flex items-center text-sky-600 hover:text-sky-800 hover:underline font-medium text-[9px]">Ver</a>
+                                                </td>
+                                                <td className="px-2 py-2 text-right">{prop.terrenoM2.toLocaleString('de-DE')}</td>
+                                                <td className="px-2 py-2 text-right">{prop.construccionM2.toLocaleString('de-DE')}</td>
+                                                <td className="px-2 py-2 text-center">{prop.habitaciones}</td>
+                                                <td className="px-2 py-2 text-center">{prop.banos}</td>
+                                                <td className="px-2 py-2 text-center">{prop.estacionamiento}</td>
+                                                <td className="px-2 py-2 text-center">{renderBoolean(prop.cercadoElectrico)}</td>
+                                                <td className="px-2 py-2 text-center">{renderBoolean(prop.mobiliario)}</td>
+                                                <td className="px-2 py-2 text-center">{renderBoolean(prop.piscina)}</td>
+                                                <td className="px-2 py-2 text-center">{renderBoolean(prop.moderna)}</td>
+                                                <td className="px-2 py-2 text-right">{formatCurrency(prop.precioVenta, 'USD')}</td>
+                                                <td className="px-2 py-2 text-center">{prop.fecha}</td>
+                                                <td className={`px-2 py-2 text-right font-bold ${isOutlier ? 'text-red-500 line-through' : 'text-sky-700'}`}>{formatCurrency(adjustedPrice, 'USD')}</td>
+                                            </tr>
+                                        )
+                                    })}
+                                </tbody>
+                            </table>
+                        </div>
+                    </Section>
+                    <Section title="Inmueble a Valorar" subtitle="Detalles de la propiedad bajo análisis.">
+                        <div className="grid grid-cols-2 md:grid-cols-3 gap-x-8 gap-y-1">
+                            <LabeledValue label="Área de Terreno" value={subjectProperty.terrenoM2.toLocaleString('de-DE')} unit="m²" compact />
+                            <LabeledValue label="Área de Construcción" value={subjectProperty.construccionM2.toLocaleString('de-DE')} unit="m²" compact />
+                            <LabeledValue label="Habitaciones" value={subjectProperty.habitaciones} compact />
+                            <LabeledValue label="Baños" value={subjectProperty.banos} compact />
+                            <LabeledValue label="Puestos de Estacionamiento" value={subjectProperty.estacionamiento} compact />
+                            <LabeledValue label="Cercado Eléctrico" value={renderBoolean(subjectProperty.cercadoElectrico)} compact />
+                            <LabeledValue label="Mobiliario Incluido" value={renderBoolean(subjectProperty.mobiliario)} compact />
+                            <LabeledValue label="Diseño Moderno" value={renderBoolean(subjectProperty.moderna)} compact />
+                            <LabeledValue label="Piscina" value={renderBoolean(subjectProperty.piscina)} compact />
+                        </div>
+                    </Section>
+                    {outliers.length > 0 && (
+                        <Section title="Análisis y Exclusión de Outliers">
+                            <div className="bg-amber-50 border-l-4 border-amber-400 p-4 rounded-md">
+                                <p className="text-sm text-amber-800">Para asegurar la precisión del avalúo, se realizó un análisis estadístico para detectar valores atípicos (outliers) usando el método del Rango Intercuartílico (IQR). Las siguientes propiedades fueron identificadas como outliers y excluidas del cálculo final:</p>
+                                <ul className="list-disc pl-5 mt-2 text-sm text-amber-900 font-semibold">
+                                    {outliers.map(o => (<li key={o.property.id}>Comparable {o.property.id} (Precio Ajustado: {currencyStat(o.adjustedPrice)})</li>))}
+                                </ul>
+                            </div>
+                        </Section>
+                    )}
+                    <Section title="Análisis Estadístico Descriptivo y Conclusión de Valor">
+                        <div className="grid grid-cols-1 md:grid-cols-2 gap-x-12 gap-y-4">
+                            <div>
+                                <h3 className="font-semibold text-lg text-slate-700 mb-3 border-b pb-2">Resultados Estadísticos</h3>
+                                <div className="text-sm space-y-2">
+                                    {statsToDisplay.map(({ key, label, value }) => (
+                                        <Tooltip key={key} text={STAT_DESCRIPTIONS[key] || 'No hay descripción disponible.'}>
+                                            <div className="flex justify-between w-full cursor-help py-0.5">
+                                                <span className="text-slate-600 border-b border-dotted border-slate-400">{label}:</span>
+                                                <span className="font-bold">{value}</span>
+                                            </div>
+                                        </Tooltip>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="flex flex-col justify-between">
+                                <div>
+                                    <h3 className="font-semibold text-lg text-slate-700 mb-3 border-b pb-2">Análisis del Valuador</h3>
+                                    <p className="text-sm text-slate-600 leading-relaxed">El valor de mercado se ha determinado utilizando la mediana estadística de los precios ajustados, tras un proceso de homogeneización que excluyó {outliers.length > 0 ? `${outliers.length} propiedad(es) atípica(s)` : "cero propiedades atípicas"}. El Coeficiente de Variación ({((stats.stdDev / stats.mean) * 100).toFixed(2)}%) indica la dispersión de los datos. Adicionalmente, el Coeficiente de Correlación de Pearson de <strong>{stats.pearsonCorrelation.toFixed(4)}</strong> muestra una fuerte relación lineal positiva entre el tamaño de la construcción y el valor ajustado.</p>
+                                </div>
+                                <div className="bg-sky-50 border-t-4 border-sky-500 p-6 rounded-lg text-center shadow-md mt-6">
+                                    <p className="text-lg font-semibold text-sky-800 mb-2">Valor de Mercado Estimado (Mediana)</p>
+                                    <p className="text-5xl font-bold text-sky-700 tracking-tight">{currencyStat(stats.median)}</p>
+                                    <p className="text-sm mt-2 text-slate-600">(Valor/m²: {currencyStat(stats.median / subjectProperty.construccionM2)})</p>
+                                </div>
+                            </div>
+                        </div>
+                    </Section>
+                    <Section title="Metodología de Ajuste de Precios" subtitle="Cómo se homogeneizan los precios para una comparación justa.">
+                        <div className="text-sm text-slate-600 leading-relaxed space-y-4">
+                            <p>Para poder comparar propiedades que no son idénticas, es necesario realizar ajustes a sus precios de venta. El "Precio Ajustado" es un valor calculado que representa el precio teórico que tendría una propiedad comparable si tuviera las mismas características que el inmueble a valorar.</p>
+                            <ol className="list-decimal list-inside space-y-3 pl-4">
+                                <li><strong>Ajuste por Tiempo (Condiciones de Mercado):</strong> Debido a la dinámica económica de Venezuela, se aplica una tasa de actualización del <strong>0.5% mensual</strong>. Este ajuste lleva el precio de venta histórico al valor presente (Marzo 2026).</li>
+                                <li><strong>Ajuste por Tamaño de Construcción:</strong> Se calcula la diferencia en metros cuadrados (m²) entre la propiedad a valorar y cada comparable.</li>
+                                <li><strong>Ajuste por Características Clave:</strong> Se asigna un valor monetario a características distintivas (Piscina, Diseño Moderno, Mobiliario, Cercado Eléctrico).</li>
+                            </ol>
+                            <h4 className="text-lg font-semibold text-sky-700 mt-6 mb-3 border-t pt-4">Desglose del Cálculo por Comparable</h4>
+                            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                                {adjustedComparables.map(({ property, adjustedPrice, details }) => (
+                                    <div key={property.id} className="bg-slate-50 p-4 rounded-lg border border-slate-200">
+                                        <h5 className="font-bold text-slate-800 mb-3 text-center">Comparable {property.id}</h5>
+                                        <div className="text-sm space-y-1">
+                                            {details.map((detail, index) => {
+                                                const isBasePrice = index === 0;
+                                                const amountColor = isBasePrice ? 'text-slate-800' : (detail.amount >= 0 ? 'text-green-600' : 'text-red-600');
+                                                const sign = !isBasePrice && detail.amount >= 0 ? '+' : '';
+                                                return (
+                                                    <div key={index} className="flex justify-between border-b border-slate-200 last:border-b-0 py-1.5">
+                                                        <span className="text-slate-600 pr-2">{detail.reason}</span>
+                                                        <span className={`font-medium whitespace-nowrap ${amountColor}`}>{sign}{formatCurrency(detail.amount, '')}</span>
+                                                    </div>
+                                                );
+                                            })}
+                                        </div>
+                                        <div className="flex justify-between mt-3 pt-2 border-t-2 border-slate-400">
+                                            <span className="font-bold text-slate-800">Precio Ajustado Final</span>
+                                            <span className="font-bold text-sky-700">{formatCurrency(adjustedPrice, 'USD')}</span>
+                                        </div>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    </Section>
+                    <ValuationCharts comparables={comparables} subjectProperty={subjectProperty} subjectValuation={stats.median} />
+                </>
+            );
+        };
+
+        const ConclusionsSection = ({ technicalValue, marketValue, loading }) => {
+            const recommendedPrice = 40000;
+            if (loading) return <Section title="Conclusiones y Recomendaciones"><div className="text-center py-4"><p className="text-slate-600">Esperando el análisis de mercado para generar las conclusiones finales...</p></div></Section>;
+            if (!technicalValue || !marketValue) return null;
+            const percentageAboveMarket = ((recommendedPrice - marketValue) / marketValue) * 100;
+            return (
+                <Section title="Conclusiones y Recomendaciones" subtitle="Síntesis del Análisis y Estrategia de Comercialización Sugerida">
+                    <div className="space-y-4 text-sm text-slate-700 leading-relaxed">
+                        <p>El presente avalúo ha determinado dos valores fundamentales para el inmueble, utilizando metodologías distintas y complementarias. Por un lado, se determinó el <strong>Valor según el Enfoque de Costo</strong>, que representa el valor físico del activo. Este se calcula sumando el valor del terreno (estimado por comparación) con el costo de reposición de la construcción ajustado por su depreciación, suma que asciende a <strong>{formatCurrency(technicalValue, 'USD')}</strong>. Por otro lado, el <strong>Valor de Mercado Estimado (Mediana)</strong>, derivado del análisis comparativo y estadístico de ofertas reales en la zona, se sitúa en <strong>{formatCurrency(marketValue, 'USD')}</strong>.</p>
+                        
+                        <div>
+                            <h4 className="font-bold text-slate-800 mb-2">¿Por qué existe esta diferencia entre el Valor de Costo y el Valor de Mercado?</h4>
+                            <p className="mb-3">La brecha entre lo que teóricamente cuesta construir la propiedad y lo que el mercado está dispuesto a pagar se explica por la compleja situación económica de Venezuela. A continuación, se desglosan los factores clave de manera sencilla:</p>
+                            <ul className="list-disc list-inside space-y-3 pl-2">
+                                <li><strong>El Comprador debe pagar de Contado (Ausencia de Crédito Hipotecario):</strong> En un mercado sano, la mayoría de las personas compra una casa con un crédito bancario a largo plazo. En Venezuela, esta opción no existe actualmente. Esto significa que el universo de compradores se reduce drásticamente a solo aquellos que tienen el monto total del precio en efectivo.</li>
+                                <li><strong>Muchos Propietarios Necesitan Vender Rápido (Presión Vendedora):</strong> Un número significativo de vendedores no está simplemente "probando el mercado", sino que tiene una necesidad urgente de vender para obtener liquidez. Esta urgencia los lleva a aceptar ofertas considerablemente más bajas para asegurar una venta rápida.</li>
+                                <li><strong>El Comprador es un Inversionista, no una Familia (Perfil del Comprador):</strong> El comprador típico actual no es una familia buscando su hogar soñado, sino un inversionista que busca una oportunidad de negocio. Este perfil de comprador es extremadamente racional y sensible al precio.</li>
+                            </ul>
+                            <p className="mt-3 font-semibold">En resumen, la combinación de estos factores crea un "mercado de compradores", donde la oferta supera con creces la demanda efectiva, contrayendo los precios de venta reales muy por debajo de su costo de reposición técnico.</p>
+                        </div>
+                        
+                        <div className="bg-sky-50 border-l-4 border-sky-500 p-4 my-4 rounded-r-lg">
+                            <h4 className="font-bold text-sky-800 mb-2">Recomendación de Precio de Promoción</h4>
+                            <p className="mb-3">Considerando este contexto, se establece una estrategia de comercialización que equilibra el valor intrínseco del activo con la realidad del mercado. Se recomienda un <strong>Precio de Promoción de {formatCurrency(recommendedPrice, 'USD')}</strong>.</p>
+                            <p className="italic text-slate-600">Esta recomendación responde a la situación actual del mercado tras los eventos del <strong>03/01/2026</strong>. Se observa que mientras algunos propietarios han incrementado sus precios de promoción respecto al año pasado, otros han optado por suspender las ventas o mantener sus precios anteriores.</p>
+                            <p className="mt-2 text-slate-700">Es fundamental entender que para que exista un aumento real y sostenible en los precios de venta, deben cumplirse dos variables esenciales:</p>
+                            <ul className="list-disc list-inside mt-1 space-y-1 text-slate-700">
+                                <li><strong>Mejoramiento del poder adquisitivo:</strong> El cual se ha mantenido estancado desde el año pasado.</li>
+                                <li><strong>Reactivación de créditos hipotecarios:</strong> Necesarios para la adquisición, remodelación y autoconstrucción.</li>
+                            </ul>
+                            <p className="mt-3 font-medium text-sky-700">El precio sugerido se posiciona un <strong>{percentageAboveMarket.toFixed(2)}%</strong> respecto al Valor de Mercado Estimado, permitiendo un margen de negociación competitivo en el entorno actual.</p>
+                        </div>
+                        <p>Esta recomendación proporciona al propietario una estrategia viable para la comercialización exitosa del inmueble. Para maximizar las probabilidades de venta en un plazo razonable, se sugiere complementar el precio atractivo con <strong>flexibilidad en las condiciones de pago</strong> y la implementación de una <strong>estrategia de marketing segmentada</strong>.</p>
+                        <p className="bg-amber-50 border-l-4 border-amber-500 p-3 rounded-r-lg text-amber-900"><strong>Nota sobre la Volatilidad del Mercado:</strong> Es crucial reconocer la inestabilidad del entorno económico venezolano. Los precios inmobiliarios están sujetos a cambios constantes. Por lo tanto, se aconseja monitorear la evolución del mercado y estar dispuesto a <strong>ajustar el precio de promoción periódicamente</strong>.</p>
+                    </div>
+                </Section>
+            );
+        };
+
+        const App = () => {
+            const [valuationResult, setValuationResult] = useState(null);
+            const [loading, setLoading] = useState(true);
+
+            useEffect(() => {
+                setLoading(true);
+                const result = performStatisticalValuation(COMPARABLE_PROPERTIES, SUBJECT_PROPERTY);
+                setTimeout(() => {
+                    setValuationResult(result);
+                    setLoading(false);
+                }, 500);
+            }, []);
+
+            const reportIntro = {
+                salutation: "Estimado Cliente,",
+                mainParagraph: "A continuación, se presenta el informe de avalúo para una Casa Unifamiliar. El análisis utiliza dos metodologías complementarias: el método de costo de reposición para determinar el valor de la construcción, y el método comparativo de mercado para establecer el valor con base en ofertas concretadas, desde el año 2.025 en adelante y una sola oferta de venta activa. El objetivo es proporcionar una estimación de valor precisa y doblemente justificada"
+            };
+
+            const technicalValue = 17342.67 + 32542.74;
+
+            return (
+                <div className="min-h-screen bg-slate-50 text-slate-800 p-2 sm:p-6">
+                    <Header 
+                        logoUrl="https://ledezmaasesores.com/plantilla/img/logo.webp" 
+                        reportTitle="Informe de Avalúo de Mercado"
+                        reportContextSubtitle="Casa en la Calle Cuyuní, a 80 metros de la Av. Jesús Soto, Ciudad Bolívar"
+                        reportSubtitle="(2 de marzo de 2026)"
+                        introductoryText={reportIntro}
+                    />
+                    <main className="max-w-6xl mx-auto space-y-12 mt-6">
+                        <LandValueSection />
+                        <ConstructionValueSection />
+                        <ValuationReport
+                            comparables={COMPARABLE_PROPERTIES}
+                            subjectProperty={SUBJECT_PROPERTY}
+                            valuationResult={valuationResult}
+                            loading={loading}
+                        />
+                        <ConclusionsSection 
+                            technicalValue={technicalValue}
+                            marketValue={valuationResult?.stats.median}
+                            loading={loading}
+                        />
+                        <AuthorInfo />
+                    </main>
+                    <Footer />
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
